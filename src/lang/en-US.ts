@@ -307,6 +307,10 @@
       "The school platform URL isn't set yet. Enter the address of your school's SkyLab platform first.",
     B1022:
       'No remote desktop app found. Install Microsoft\'s free "Windows App" (formerly Microsoft Remote Desktop) from the Mac App Store first.',
-    B1023: "Enter a valid SSH login username, then connect again."
+    B1023: "Enter a valid SSH login username, then connect again.",
+    B1024:
+      "The SkyLab Connect background service is not responding. Make sure it is still running.",
+    B1025:
+      "The machine network overlaps a network this host already uses. The connection was not started so the host stays reachable. Contact your administrator."
   }
 };

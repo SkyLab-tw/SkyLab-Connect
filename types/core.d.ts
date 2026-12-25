@@ -161,6 +161,7 @@ interface SkyLabTunnelInfo {
 
 interface TunnelStatusInfo {
   leaseRefreshError?: string | null;
+  leaseRefreshErrorCode?: string | null;
   running: boolean;
   connected?: boolean;
   handshakeUnavailable?: boolean;
@@ -222,4 +223,22 @@ interface SkyLabUpdateProgress {
   stage: "downloading" | "verifying" | "launching";
   received: number;
   total: number;
+}
+
+/** Linux 背景服務對 system/openSsh 的回覆：由 CLI 直接執行，或由網頁顯示成可複製的指令 */
+interface SkyLabSshLaunch {
+  service: "ssh";
+  vmid: number;
+  user: string;
+  args: string[];
+  /** 使用者登入這台主機的 SSH 位址（user@host[:port]），未知時為空字串 */
+  jump: string;
+}
+
+interface SkyLabRdpLaunch {
+  service: "rdp";
+  vmid: number;
+  host: string;
+  port: number;
+  jump: string;
 }
