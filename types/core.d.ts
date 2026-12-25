@@ -24,6 +24,8 @@ declare const __SKYLAB_ABOUT__: {
 
 interface Window {
   electronIpcRenderer: SkyLabIpcRenderer;
+  /** 由 linux/web/bridge.ts 設定：畫面在瀏覽器裡執行，不是桌面版 */
+  skylabWeb?: boolean;
 }
 
 interface SkyLabIpcRenderer {
@@ -217,6 +219,8 @@ interface SkyLabUpdateInfo {
   latestVersion: string;
   updateAvailable: boolean;
   downloadUrl: string;
+  /** 不能自行安裝時（Linux 背景服務），由使用者執行的更新指令 */
+  installCommand?: string;
 }
 
 interface SkyLabUpdateProgress {

@@ -49,6 +49,8 @@
     unnamedCourse: "未命名課程"
   },
   update: {
+    commandHint:
+      "在這台主機執行下面的指令就會更新，安全連線會短暫中斷後自動恢復：",
     settingsTitle: "軟體更新",
     currentVersion: "目前版本",
     available: "有可用更新",
@@ -103,7 +105,21 @@
     success: "登入成功",
     failure: "登入失敗：{error}"
   },
+  command: {
+    copy: "複製指令",
+    copied: "已複製"
+  },
   home: {
+    remote: {
+      sshTitle: "SSH 連線",
+      rdpTitle: "RDP 遠端桌面",
+      yourComputer: "在你的電腦執行",
+      thisHost: "在安裝 SkyLab Connect 的主機執行",
+      rdpForward: "保持指令開啟，再用遠端桌面連到 localhost:{port}。",
+      rdpDirect: "主機有桌面環境時，也可以直接用遠端桌面連到 {target}。",
+      addressHint:
+        "指令裡的主機位址若不是你平常登入用的（例如雲端主機的內網 IP），請換成平常用的位址。"
+    },
     sshLogin: {
       title: "SSH 登入帳號",
       description:
@@ -138,7 +154,8 @@
       button: "開始連線",
       connecting: "正在建立安全連線",
       authenticating: "等待登入驗證",
-      authHint: "請在瀏覽器完成登入 · 完成後自動連線"
+      authHint: "請在瀏覽器完成登入 · 完成後自動連線",
+      openLogin: "沒有自動開啟？開啟登入頁"
     },
     backendSetup: {
       title: "連到你學校的 SkyLab",
@@ -289,8 +306,29 @@
     B1022:
       "找不到 RDP 遠端桌面軟體。請先到 Mac App Store 免費安裝 Microsoft「Windows App」（原名 Microsoft Remote Desktop）。",
     B1023: "請輸入正確的 SSH 登入帳號後再連線。",
-    B1024: "SkyLab Connect 背景服務沒有回應，請確認服務仍在執行。",
+    B1024:
+      "連不到 SkyLab Connect 背景服務，會自動重試。遠端開啟時，請確認 SSH 轉發指令還開著。",
     B1025:
       "虛擬機的網段跟這台主機正在使用的網路重疊，為了避免主機斷網，沒有建立連線。請聯絡管理員。"
+  },
+  /* Linux 網頁介面覆寫上面同名的文案（src/lang/index.ts） */
+  web: {
+    home: {
+      status: { leaseRefreshFailed: "連線授權更新失敗，會在背景自動重試。" }
+    },
+    config: {
+      autoStart: {
+        label: "開機自動連線",
+        tips: "這台主機開機後自動恢復安全連線，不需要有人登入。"
+      }
+    },
+    about: { openDataDir: "下載記錄檔" },
+    errors: {
+      support: "若持續發生，請到「關於」按「下載記錄檔」，把檔案交給管理員。",
+      B1006: "主機上找不到 ip 或 wg 指令，請安裝 iproute2 與 wireguard-tools。",
+      B1010: "請在主機執行安裝指令來更新。",
+      B1013: "安全連線的授權已到期，正在自動重新連線。",
+      B1015: "伺服器的網路設定已更新，正在自動重新套用。"
+    }
   }
 };

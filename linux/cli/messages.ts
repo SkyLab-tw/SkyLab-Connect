@@ -63,6 +63,8 @@ const zh = {
   rdpForward:
     "在你的電腦執行下面的指令並保持開啟，再用遠端桌面連到 localhost:{port}：",
   rdpDirect: "請用遠端桌面軟體連到：{target}",
+  addressHint:
+    "（主機位址若不是你平常登入用的，例如雲端主機的內網 IP，請換成平常用的位址。）",
   webLink: "在瀏覽器開啟（連結只能用一次，10 分鐘內有效）：",
   webForward: "先在你的電腦執行下面的指令並保持開啟：",
   webUnavailable:
@@ -166,6 +168,8 @@ Usage: skylab <command> [options]
   rdpForward:
     "Run this on your own computer and keep it open, then connect remote desktop to localhost:{port}:",
   rdpDirect: "Connect your remote desktop client to: {target}",
+  addressHint:
+    "(If the host address is not the one you normally use, such as a cloud host's private IP, replace it with your usual address.)",
   webLink: "Open in your browser (single use, valid for 10 minutes):",
   webForward: "First run this on your own computer and keep it open:",
   webUnavailable:
@@ -279,6 +283,8 @@ const jp: typeof zh = {
   rdpForward:
     "手元のパソコンで次のコマンドを実行したまま、リモートデスクトップで localhost:{port} に接続してください：",
   rdpDirect: "リモートデスクトップの接続先：{target}",
+  addressHint:
+    "（ホストのアドレスが普段のログイン先と違う場合は、普段使うアドレスに置き換えてください。）",
   webLink: "ブラウザーで開いてください（1 回限り、10 分間有効）：",
   webForward: "先に手元のパソコンで次のコマンドを実行し、開いたままにします：",
   webUnavailable:

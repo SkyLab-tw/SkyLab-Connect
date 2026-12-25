@@ -14,6 +14,7 @@ import WireGuardTunnelService from "../../electron/service/WireGuardTunnelServic
 import ResponseUtils from "../../electron/utils/ResponseUtils";
 import SshLoginUtils from "../../electron/utils/SshLoginUtils";
 import { onOpenExternal } from "../runtime/electron";
+import { INSTALL_COMMAND } from "../runtime/installCommand";
 import ConnectionKeeper from "./ConnectionKeeper";
 
 type Reply = ApiResponse<any>;
@@ -111,6 +112,9 @@ class IpcDispatcher {
       channel === AUTH.startLogin.path
     ) {
       this._attachLoginUrl(reply);
+    }
+    if (channel === UPDATE.check.path && reply.data) {
+      reply.data = { ...reply.data, installCommand: INSTALL_COMMAND };
     }
     if (MUTATIONS.has(channel)) void this.syncClients();
     return reply;

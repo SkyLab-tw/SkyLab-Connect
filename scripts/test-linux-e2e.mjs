@@ -113,7 +113,7 @@ before(async () => {
   }
   if (!process.env.SKYLAB_BUNDLE_DIR) {
     const { bundleLinux } = await import("./linux-bundle.mjs");
-    await bundleLinux(bundle);
+    await bundleLinux(bundle, { web: false });
   }
   fs.mkdirSync(path.join(bundle, "web"), { recursive: true });
   // 假的 ssh：印出收到的參數

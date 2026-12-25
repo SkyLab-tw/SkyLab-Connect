@@ -50,6 +50,8 @@ export default {
     unnamedCourse: "名称未設定のコース"
   },
   update: {
+    commandHint:
+      "このホストで次のコマンドを実行すると更新できます。安全な接続は一時的に切れた後、自動で復旧します：",
     settingsTitle: "ソフトウェア更新",
     currentVersion: "現在のバージョン",
     available: "更新があります",
@@ -105,7 +107,23 @@ export default {
     success: "ログインしました",
     failure: "ログインに失敗しました: {error}"
   },
+  command: {
+    copy: "コマンドをコピー",
+    copied: "コピーしました"
+  },
   home: {
+    remote: {
+      sshTitle: "SSH 接続",
+      rdpTitle: "RDP リモートデスクトップ",
+      yourComputer: "手元のパソコンで実行",
+      thisHost: "SkyLab Connect をインストールしたホストで実行",
+      rdpForward:
+        "コマンドを実行したまま、リモートデスクトップで localhost:{port} に接続してください。",
+      rdpDirect:
+        "ホストにデスクトップ環境がある場合は、リモートデスクトップで {target} に直接接続できます。",
+      addressHint:
+        "コマンド内のホストのアドレスが普段のログイン先と違う場合（クラウドのプライベート IP など）は、普段使うアドレスに置き換えてください。"
+    },
     sshLogin: {
       title: "SSH ログインユーザー名",
       description:
@@ -142,7 +160,8 @@ export default {
       button: "接続",
       connecting: "安全な接続を作成中",
       authenticating: "ログイン待機中",
-      authHint: "ブラウザーでログインを完了すると自動接続します"
+      authHint: "ブラウザーでログインを完了すると自動接続します",
+      openLogin: "開かない場合はログインページへ"
     },
     backendSetup: {
       title: "学校の SkyLab に接続",
@@ -312,8 +331,35 @@ export default {
     B1023:
       "正しい SSH ログインユーザー名を入力してから、もう一度接続してください。",
     B1024:
-      "SkyLab Connect のバックグラウンドサービスが応答しません。サービスが動作しているか確認してください。",
+      "SkyLab Connect のバックグラウンドサービスに接続できません。自動的に再試行します。リモートで開いている場合は、SSH 転送コマンドが実行中か確認してください。",
     B1025:
       "仮想マシンのネットワークが、このホストで使用中のネットワークと重複しています。ホストが切断されるのを防ぐため、接続しませんでした。管理者に連絡してください。"
+  },
+  /* Linux 網頁介面覆寫上面同名的文案（src/lang/index.ts） */
+  web: {
+    home: {
+      status: {
+        leaseRefreshFailed:
+          "接続の認証更新に失敗しました。バックグラウンドで自動的に再試行します。"
+      }
+    },
+    config: {
+      autoStart: {
+        label: "起動時に自動接続",
+        tips: "このホストの起動時に、ログインなしで安全な接続を自動的に復元します。"
+      }
+    },
+    about: { openDataDir: "ログをダウンロード" },
+    errors: {
+      support:
+        "解決しない場合は、「このアプリについて」の「ログをダウンロード」から取得したファイルを管理者に送ってください。",
+      B1006:
+        "ホストに ip または wg コマンドがありません。iproute2 と wireguard-tools をインストールしてください。",
+      B1010: "更新するには、ホストでインストールコマンドを実行してください。",
+      B1013:
+        "安全な接続の認証が期限切れになりました。自動的に再接続しています。",
+      B1015:
+        "サーバーのネットワーク設定が変更されました。自動的に再適用しています。"
+    }
   }
 };

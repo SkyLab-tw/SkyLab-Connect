@@ -6,9 +6,9 @@ import { parseArgs, type ParseArgsConfig } from "util";
 import { BusinessError } from "../../electron/core/BusinessError";
 import { ipcRouters } from "../../electron/core/IpcRouter";
 import BackendUrlUtils from "../../electron/utils/BackendUrlUtils";
+import SshJumpUtils from "../../electron/utils/SshJumpUtils";
 import SshLoginUtils from "../../electron/utils/SshLoginUtils";
 import { version } from "../../package.json";
-import { INSTALL_COMMAND } from "../runtime/installCommand";
 import { describeError, format, resourceStatus, text } from "./messages";
 import {
   PermissionError,
@@ -308,11 +308,6 @@ const sshLoginAddress = (): string => {
   const host = address.includes(":") ? `[${address}]` : address;
   return `${user}@${host}${port === "22" ? "" : `:${port}`}`;
 };
-const forwardCommand = (login: string, forward: string) => {
-  const [, target, port] = login.match(/^(.+?@(?:\[.+\]|[^:]+))(?::(\d+))?$/)!;
-  return `ssh -N -L ${forward}${port ? ` -p ${port}` : ""} ${target.replace(/[[\]]/g, "")}`;
-};
-
 const runInteractive = (command: string, args: string[]): Promise<number> =>
   new Promise((resolve, reject) => {
     // Ctrl+C 由前景的子程序處理
@@ -423,7 +418,10 @@ const commands: Record<string, (args: string[]) => Promise<number | void>> = {
     }
     const login = sshLoginAddress() || `${userInfo().username}@${hostname()}`;
     print(format(text.rdpForward, { port: RDP_FORWARD_PORT }));
-    print(`\n  ${forwardCommand(login, `${RDP_FORWARD_PORT}:${target}`)}\n`);
+    print(
+      `\n  ${SshJumpUtils.forward(login, `${RDP_FORWARD_PORT}:${target}`)}\n`
+    );
+    print(text.addressHint);
   },
 
   async extend(args) {
@@ -464,7 +462,9 @@ const commands: Record<string, (args: string[]) => Promise<number | void>> = {
     const link = `http://127.0.0.1:${webPort}${path}`;
     if (jump) {
       print(text.webForward);
-      print(`\n  ${forwardCommand(jump, `${webPort}:127.0.0.1:${webPort}`)}\n`);
+      print(
+        `\n  ${SshJumpUtils.forward(jump, `${webPort}:127.0.0.1:${webPort}`)}\n`
+      );
     }
     print(text.webLink);
     print(`\n  ${link}\n`);
@@ -505,7 +505,7 @@ const commands: Record<string, (args: string[]) => Promise<number | void>> = {
       return;
     }
     print(format(text.updateAvailable, values));
-    print(`\n  ${INSTALL_COMMAND}\n`);
+    print(`\n  ${info.installCommand}\n`);
   },
 
   async logs(args) {

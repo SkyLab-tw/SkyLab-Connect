@@ -8,6 +8,7 @@ import { useI18n } from "vue-i18n";
 import { onBeforeRouteLeave } from "vue-router";
 import BackendUrlUtils from "../../../electron/utils/BackendUrlUtils";
 import pkg from "../../../package.json";
+import CommandLine from "@/components/CommandLine.vue";
 import MIcon from "@/components/MIcon.vue";
 import PageHeader from "@/components/PageHeader.vue";
 import SegmentedControl from "@/components/SegmentedControl.vue";
@@ -273,6 +274,7 @@ onMounted(() => {
                 }}
               </span>
               <button
+                v-if="!appStore.updateInfo.installCommand"
                 type="button"
                 class="sl-btn-primary"
                 :disabled="appStore.updateInstalling"
@@ -284,6 +286,15 @@ onMounted(() => {
             <span v-else class="sl-badge sl-badge--success update-latest">
               <MIcon name="check_circle" :size="14" />{{ t("update.upToDate") }}
             </span>
+            <template
+              v-if="
+                appStore.updateInfo.updateAvailable &&
+                appStore.updateInfo.installCommand
+              "
+            >
+              <p class="sl-card__hint">{{ t("update.commandHint") }}</p>
+              <CommandLine :command="appStore.updateInfo.installCommand" />
+            </template>
           </template>
           <template v-if="appStore.updateInstalling && appStore.updateProgress">
             <p class="update-progress">

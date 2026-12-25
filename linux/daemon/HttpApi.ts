@@ -8,6 +8,7 @@ import {
 import path from "path";
 import Logger from "../../electron/core/Logger";
 import { version } from "../../package.json";
+import { stateDirectory } from "../runtime/paths";
 import IpcDispatcher from "./IpcDispatcher";
 import WebSessions from "./WebSessions";
 import { signedOutPage } from "./signedOutPage";
@@ -166,6 +167,9 @@ class HttpApi {
     } else if (req.method === "GET" && !url.pathname.startsWith("/api/")) {
       this._serveFile(res, url.pathname);
       return;
+    } else if (req.method === "GET" && url.pathname === "/api/log") {
+      this._serveLog(res);
+      return;
     }
     throw httpError(404, "Not found");
   }
@@ -204,8 +208,11 @@ class HttpApi {
       "Content-Type": "text/event-stream",
       "Cache-Control": "no-store"
     });
-    res.write("retry: 3000\n\n");
     this._clients.add(res);
+    // 升級後連回來的分頁靠版本得知要重新載入
+    res.write(
+      `data: ${JSON.stringify({ channel: "service:version", payload: version })}\n\n`
+    );
     req.on("close", () => this._clients.delete(res));
     res.on("error", () => this._clients.delete(res));
   }
@@ -257,6 +264,15 @@ class HttpApi {
         ? "private, max-age=31536000, immutable"
         : "no-cache"
     );
+  }
+
+  private _serveLog(res: ServerResponse) {
+    const file = path.join(stateDirectory(), "logs", "main.log");
+    res.setHeader(
+      "Content-Disposition",
+      'attachment; filename="skylab-connect.log"'
+    );
+    this._send(res, 200, ".txt", fs.readFileSync(file));
   }
 
   private _json(res: ServerResponse, status: number, body: unknown) {

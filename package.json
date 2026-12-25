@@ -41,6 +41,7 @@
     "audit:security": "node scripts/audit-security.mjs",
     "test:system": "node scripts/test-system.mjs && node scripts/test-system-controller.mjs && node scripts/test-ssh-identity.mjs && node scripts/test-ssh-login.mjs",
     "test:linux": "node scripts/test-linux.mjs",
+    "test:linux:web": "node scripts/test-linux-web.mjs",
     "test:linux:e2e": "node scripts/test-linux-e2e.mjs",
     "test:connection-ui": "node scripts/test-connection-ui.mjs",
     "test": "npm run test:update && npm run test:settings && npm run test:backend-url && npm run test:auth && npm run test:tunnel && npm run test:resources && npm run test:resource-groups && npm run test:polling && npm run test:system && npm run test:linux"
