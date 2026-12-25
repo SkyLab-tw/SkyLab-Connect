@@ -437,6 +437,7 @@ test("Web account switch followed by desktop logout and sign-in uses the new acc
   tunnel._ensureWireGuardInstalled = async () => {};
   tunnel._removeLocalTunnelService = async () => {};
   tunnel._runElevatedWireGuard = async () => {};
+  tunnel._linux.up = async () => {};
   tunnel._waitUntilRunning = async () => true;
   tunnel._readLatestHandshake = async () => ({ at: null, unavailable: true });
   tunnel._buildConfig = () => "[Interface]";

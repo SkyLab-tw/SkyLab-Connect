@@ -69,10 +69,11 @@ const payload = Buffer.from("verified installer test payload");
 const digest = `sha256:${createHash("sha256").update(payload).digest("hex")}`;
 const INSTALLER_NAMES = [
   "SkyLab-Connect-Setup.exe",
-  "SkyLab-Connect-mac-universal.dmg"
+  "SkyLab-Connect-mac-universal.dmg",
+  `SkyLab-Connect-linux-${process.arch === "arm64" ? "arm64" : "amd64"}.deb`
 ];
 const PLATFORM_INSTALLER =
-  process.platform === "darwin" ? INSTALLER_NAMES[1] : INSTALLER_NAMES[0];
+  INSTALLER_NAMES[{ darwin: 1, linux: 2 }[process.platform] ?? 0];
 const release = (version, overrides = {}) => ({
   tag_name: `v${version}`,
   draft: false,

@@ -18,6 +18,7 @@ import {
 } from "@/utils/sshUsernames";
 import ResourceCards from "./ResourceCards.vue";
 import RdpHelpDialog from "./RdpHelpDialog.vue";
+import RemoteCommandDialog from "./RemoteCommandDialog.vue";
 import SshLoginDialog from "./SshLoginDialog.vue";
 import EmptyState from "@/components/EmptyState.vue";
 import LoadingState from "@/components/LoadingState.vue";
@@ -39,6 +40,9 @@ const rdpHelpOpen = computed({
     if (!open) rdpErrorCode.value = null;
   }
 });
+/* 網頁介面：背景服務不能開終端機，回覆會帶連線資訊；桌面版的回覆是空的 */
+const launch = ref<SkyLabSshLaunch | SkyLabRdpLaunch | null>(null);
+const launchOpen = ref(false);
 const authenticating = computed(() => appStore.loginInProgress);
 const loading = computed(
   () =>
@@ -407,8 +411,11 @@ onMounted(() => {
   for (const route of [ipcRouters.SYSTEM.openSsh, ipcRouters.SYSTEM.openRdp]) {
     listen(
       route,
-      () => {
+      (data?: SkyLabSshLaunch | SkyLabRdpLaunch) => {
         openingConnection.value = false;
+        if (!data) return;
+        launch.value = data;
+        launchOpen.value = true;
       },
       code => {
         openingConnection.value = false;
@@ -524,6 +531,15 @@ onUnmounted(() => {
       <div class="connection-copy">
         <h2>{{ connectionTitle }}</h2>
         <p v-if="connectionHint">{{ connectionHint }}</p>
+        <p v-if="authenticating && appStore.loginUrl">
+          <a
+            class="sl-link"
+            :href="appStore.loginUrl"
+            target="_blank"
+            rel="noopener noreferrer"
+            >{{ t("home.connect.openLogin") }}</a
+          >
+        </p>
       </div>
       <button
         type="button"
@@ -713,6 +729,7 @@ onUnmounted(() => {
     />
   </main>
   <RdpHelpDialog v-model="rdpHelpOpen" :error-code="rdpErrorCode" />
+  <RemoteCommandDialog v-model="launchOpen" :launch="launch" />
   <SshLoginDialog
     v-model="sshLoginOpen"
     :machine-name="sshLogin?.machineName ?? ''"

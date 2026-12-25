@@ -353,6 +353,10 @@ class SkyLabService {
     if (res.status === 401) {
       throw new BusinessError(ResponseCode.NOT_LOGGED_IN);
     }
+    // 後端已沒有這個裝置的有效授權（到期或被撤銷）：續約不會成功，要重新連線
+    if (res.status === 409) {
+      throw new BusinessError(ResponseCode.TUNNEL_EXPIRED, res.body);
+    }
     if (res.status !== 200) {
       throw new BusinessError(ResponseCode.BACKEND_ERROR, res.body);
     }
