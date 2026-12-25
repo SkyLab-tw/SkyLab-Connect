@@ -16,7 +16,7 @@ CapabilityBoundingSet=CAP_NET_ADMIN
 # 可放 HTTPS_PROXY、SKYLAB_WEB_PORT 等設定
 EnvironmentFile=-/etc/default/skylab-connect
 Environment=NODE_USE_ENV_PROXY=1
-ExecStart=/usr/lib/skylab-connect/node --use-system-ca /usr/lib/skylab-connect/skylabd.js
+ExecStart=/usr/libexec/skylab-connect/node --use-system-ca /usr/lib/skylab-connect/skylabd.js
 # 當掉時介面會留在系統上，避免流量繼續送進沒人管理的通道
 ExecStopPost=-/bin/sh -c 'ip link delete dev skylab0 2>/dev/null'
 Restart=always

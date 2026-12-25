@@ -1,2 +1,2 @@
 #!/bin/sh
-exec /usr/lib/skylab-connect/node /usr/lib/skylab-connect/skylab.js "$@"
+exec /usr/libexec/skylab-connect/node /usr/lib/skylab-connect/skylab.js "$@"

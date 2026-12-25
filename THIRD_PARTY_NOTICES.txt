@@ -32,7 +32,7 @@ Bundled networking components
 Bundled Linux runtime
   Node.js                           MIT      https://github.com/nodejs/node
   The Linux packages ship the unmodified official Node.js executable in
-  /usr/lib/skylab-connect. Its license, including the components it contains,
+  /usr/libexec/skylab-connect. Its license, including the components it contains,
   is /usr/share/doc/skylab-connect/LICENSE.node. Electron is not included.
   WireGuard itself comes from the Linux kernel and the distribution's
   wireguard-tools package.

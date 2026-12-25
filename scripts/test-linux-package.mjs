@@ -230,6 +230,7 @@ test("removing it revokes access and leaves nothing running", async () => {
   for (const file of [
     "/usr/bin/skylab",
     "/usr/lib/skylab-connect",
+    "/usr/libexec/skylab-connect",
     "/usr/share/doc/skylab-connect"
   ]) {
     assert.equal(fs.existsSync(file), false, file);

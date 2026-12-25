@@ -19,8 +19,11 @@ contents:
   # 目錄要登記為套件所有，移除 rpm 時才會一併刪除；/usr/lib 底下的由 postremove.sh 清掉
   - dst: /usr/share/doc/skylab-connect
     type: dir
+  # 執行檔要放 libexec：SELinux 把 /usr/lib 底下的檔案當函式庫，服務不能正常執行
+  - dst: /usr/libexec/skylab-connect
+    type: dir
   - src: node
-    dst: /usr/lib/skylab-connect/node
+    dst: /usr/libexec/skylab-connect/node
     file_info: { mode: 0755 }
   - src: skylabd.js
     dst: /usr/lib/skylab-connect/skylabd.js
