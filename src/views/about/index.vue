@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import { send } from "@/utils/ipcUtils";
+import { isWeb } from "@/utils/runtime";
 import { useI18n } from "vue-i18n";
 import { ipcRouters } from "../../../electron/core/IpcRouter";
 import pkg from "../../../package.json";
@@ -49,7 +50,9 @@ const openThirdPartyNotices = () =>
           class="sl-btn-secondary about-data"
           @click="openAppData"
         >
-          <MIcon name="folder_open" :size="16" />{{ t("about.openDataDir") }}
+          <MIcon :name="isWeb ? 'download' : 'folder_open'" :size="16" />{{
+            t("about.openDataDir")
+          }}
         </button>
       </section>
 

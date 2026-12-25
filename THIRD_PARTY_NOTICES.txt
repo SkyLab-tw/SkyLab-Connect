@@ -29,6 +29,14 @@ Bundled networking components
   wireguard folder with their own THIRD_PARTY_NOTICES.txt. They run as
   standalone executables to configure the local utun tunnel interface.
 
+Bundled Linux runtime
+  Node.js                           MIT      https://github.com/nodejs/node
+  The Linux packages ship the unmodified official Node.js executable in
+  /usr/libexec/skylab-connect. Its license, including the components it contains,
+  is /usr/share/doc/skylab-connect/LICENSE.node. Electron is not included.
+  WireGuard itself comes from the Linux kernel and the distribution's
+  wireguard-tools package.
+
 The About page shows the exact dependency versions included in this build.
 Complete client dependency records: package-lock.json and THIRD_PARTY_NOTICES.md
 in the source repository. Build tooling is not part of the shipped runtime.

@@ -69,7 +69,17 @@ WireGuard 是共用的系統網路元件，移除 SkyLab Connect 時不會連帶
 
 macOS 版本不依賴官方 WireGuard App，而是內附 universal 的 `wireguard-go` 與 `wg`。第一次連線時 App 以系統管理員授權執行打包內的 `skylab-wg-helper.sh install`，把 helper 與兩個執行檔複製到 `/Library/Application Support/SkyLabConnect/wireguard/`（root 擁有），並建立 `/etc/sudoers.d/skylab-connect`，只允許以 `sudo -n` 免密碼執行 helper 的 `check`、`status`、`handshake`、`down` 與 `up`；`install` 不能經由 sudo 執行，避免一般使用者替換 root 會執行的檔案。helper 內容變更時（以 SHA-256 比對）會重新要求授權安裝。tunnel 使用 utun 介面，路由只加入 AllowedIPs 中的網段，不接管預設路由。
 
-Client 不會把私鑰傳給 Backend，產生 tunnel 設定後也會立即刪除暫存明文設定檔。
+Linux 版本沒有 Electron：背景服務 `skylabd` 沿用桌面版的登入、續約與通道程式（`electron/`），由 systemd 以專用帳號 `skylab-connect` 執行，只有 `CAP_NET_ADMIN` 權限，用核心內建的 WireGuard 建立 `skylab0` 介面，路由只加入 AllowedIPs。登入憑證與私鑰以 AES-256-GCM 加密存放在 `/var/lib/skylab-connect`；無桌面主機沒有系統金鑰圈，金鑰檔也在同一個目錄，保護來自目錄權限（只有服務帳號與 root 能讀）。
+
+```text
+skylab 指令 ── Unix socket（skylab-connect 群組）──┐
+                                                  ├── skylabd ── WireGuard ── Gateway
+瀏覽器 ── 127.0.0.1:3345（一次性連結登入）─────────┘
+```
+
+網頁介面是同一份桌面版畫面，經 `linux/web/bridge.ts` 把 IPC 換成 HTTP 與 Server-Sent Events，所以指令、所有瀏覽器分頁看到的狀態一致。它只聽 loopback，並檢查 Host、Origin 與登入 cookie；遠端開啟要經 SSH 轉發。背景服務每 5 秒檢查通道，介面消失、授權失效或 Gateway 長時間沒有回應時自動重建。啟動前若 VM 網段跟主機現有位址、路由或進行中的連線重疊就拒絕連線，避免把管理者的 SSH 切斷。
+
+Client 不會把私鑰傳給 Backend，產生 tunnel 設定後也會立即刪除暫存明文設定檔（Linux 直接經 stdin 交給 `wg`，不寫檔）。
 
 ## 驗證
 

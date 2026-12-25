@@ -59,6 +59,39 @@ jobs:
       - name: Test connection status after operation failures
         run: npm run test:connection-ui
 
+      - name: Test the Linux web interface in a browser window
+        run: npm run test:linux:web
+
+  linux:
+    name: Linux Tests (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Service regression tests
+        run: npm test
+      - name: Install WireGuard tools
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends wireguard-tools
+      - name: End-to-end test with a real WireGuard tunnel
+        run: sudo "$(command -v node)" scripts/test-linux-e2e.mjs
+      - name: Build packages
+        run: npm run build:linux
+      - name: Install, connect, upgrade and remove the package
+        run: >
+          sudo SKYLAB_DISPOSABLE_MACHINE=1 "$(command -v node)" scripts/test-linux-package.mjs
+          "release/$(node -p "require('./package.json').version")"
+
   macos:
     name: macOS Tests
     runs-on: macos-latest

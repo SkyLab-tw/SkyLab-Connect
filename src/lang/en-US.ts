@@ -50,6 +50,8 @@
     unnamedCourse: "Untitled course"
   },
   update: {
+    commandHint:
+      "Run this command on the host to update. The secure connection drops briefly and then comes back on its own:",
     settingsTitle: "Software update",
     currentVersion: "Current version",
     available: "Update available",
@@ -104,7 +106,23 @@
     success: "Signed in",
     failure: "Sign-in failed: {error}"
   },
+  command: {
+    copy: "Copy command",
+    copied: "Copied"
+  },
   home: {
+    remote: {
+      sshTitle: "SSH connection",
+      rdpTitle: "RDP remote desktop",
+      yourComputer: "On your computer",
+      thisHost: "On the host running SkyLab Connect",
+      rdpForward:
+        "Keep the command running, then connect remote desktop to localhost:{port}.",
+      rdpDirect:
+        "If the host has a desktop, you can also connect remote desktop directly to {target}.",
+      addressHint:
+        "If the host address in the command is not the one you normally use to sign in (for example a cloud host's private IP), replace it with your usual address."
+    },
     sshLogin: {
       title: "SSH login username",
       description:
@@ -141,7 +159,8 @@
       button: "Connect",
       connecting: "Creating secure connection",
       authenticating: "Waiting for sign-in",
-      authHint: "Complete sign-in in your browser · Connects automatically"
+      authHint: "Complete sign-in in your browser · Connects automatically",
+      openLogin: "Didn't open? Go to the sign-in page"
     },
     backendSetup: {
       title: "Connect to your school's SkyLab",
@@ -307,6 +326,37 @@
       "The school platform URL isn't set yet. Enter the address of your school's SkyLab platform first.",
     B1022:
       'No remote desktop app found. Install Microsoft\'s free "Windows App" (formerly Microsoft Remote Desktop) from the Mac App Store first.',
-    B1023: "Enter a valid SSH login username, then connect again."
+    B1023: "Enter a valid SSH login username, then connect again.",
+    B1024:
+      "Cannot reach the SkyLab Connect background service. Retrying automatically. If you opened this page remotely, check that the SSH forwarding command is still running.",
+    B1025:
+      "The machine network overlaps a network this host already uses. The connection was not started so the host stays reachable. Contact your administrator."
+  },
+  /* Linux 網頁介面覆寫上面同名的文案（src/lang/index.ts） */
+  web: {
+    home: {
+      status: {
+        leaseRefreshFailed:
+          "Session renewal failed and will retry in the background."
+      }
+    },
+    config: {
+      autoStart: {
+        label: "Connect at startup",
+        tips: "Restore the secure connection when this host starts, without anyone signing in."
+      }
+    },
+    about: { openDataDir: "Download logs" },
+    errors: {
+      support:
+        'If this keeps happening, open "About", choose "Download logs" and send the file to your administrator.',
+      B1006:
+        "The ip or wg command is missing on the host. Install iproute2 and wireguard-tools.",
+      B1010: "Run the install command on the host to update.",
+      B1013:
+        "The secure connection's authorization expired. Reconnecting automatically.",
+      B1015:
+        "The server's network settings changed. Reapplying them automatically."
+    }
   }
 };

@@ -5,6 +5,35 @@ import { createConnection, isIP } from "net";
 import path from "path";
 import { BusinessError, ResponseCode } from "../core/BusinessError";
 
+/** 檢查 SSH 目標並組出 ssh 的參數；開終端機、CLI 與網頁顯示的指令都用同一份 */
+export const sshArguments = (
+  port: number,
+  user: string,
+  host: string,
+  hostKeyAlias?: string
+): string[] => {
+  if (
+    !Number.isInteger(port) ||
+    port < 1 ||
+    port > 65535 ||
+    isIP(host) !== 4 ||
+    !/^[a-z_][a-z0-9_-]*[$]?$/i.test(user) ||
+    (hostKeyAlias !== undefined && !/^skylab-[a-f0-9]{64}$/.test(hostKeyAlias))
+  ) {
+    throw new Error("Invalid SSH target");
+  }
+  return [
+    "-o",
+    "StrictHostKeyChecking=accept-new",
+    ...(hostKeyAlias
+      ? ["-o", `HostKeyAlias=${hostKeyAlias}`, "-o", "CheckHostIP=no"]
+      : []),
+    "-p",
+    String(port),
+    `${user}@${host}`
+  ];
+};
+
 class SystemService {
   /**
    * 只開允許的網址：固定的 GitHub 網域，加上使用者填的學校平台網址
@@ -59,21 +88,7 @@ class SystemService {
     host = "127.0.0.1",
     hostKeyAlias?: string
   ): Promise<void> {
-    if (
-      !Number.isInteger(port) ||
-      port < 1 ||
-      port > 65535 ||
-      isIP(host) !== 4 ||
-      !/^[a-z_][a-z0-9_-]*[$]?$/i.test(user) ||
-      (hostKeyAlias !== undefined &&
-        !/^skylab-[a-f0-9]{64}$/.test(hostKeyAlias))
-    ) {
-      throw new Error("Invalid SSH target");
-    }
-    const identityOptions = hostKeyAlias
-      ? ` -o HostKeyAlias=${hostKeyAlias} -o CheckHostIP=no`
-      : "";
-    const sshCmd = `ssh -o StrictHostKeyChecking=accept-new${identityOptions} -p ${port} ${user}@${host}`;
+    const sshCmd = `ssh ${sshArguments(port, user, host, hostKeyAlias).join(" ")}`;
     if (process.platform === "win32") {
       // Start-Process gives CMD its own console and input handle. A detached
       // CMD with stdio:ignore reads EOF and closes before it can be used.
@@ -157,7 +172,7 @@ class SystemService {
     if (process.platform === "darwin" && !this._hasMacRdpClient()) {
       throw new BusinessError(ResponseCode.RDP_CLIENT_MISSING);
     }
-    await this._checkRdpAvailability(host, port);
+    await this.checkRdpAvailability(host, port);
     if (process.platform === "darwin") {
       await shell.openExternal(`rdp://full%20address=s:${target}`);
       return;
@@ -165,7 +180,7 @@ class SystemService {
     await this._spawnDetached("xfreerdp", [`/v:${target}`]);
   }
 
-  private _checkRdpAvailability(host: string, port: number): Promise<void> {
+  checkRdpAvailability(host: string, port: number): Promise<void> {
     return new Promise((resolve, reject) => {
       const socket = createConnection({ host, port });
       const finish = (error?: Error) => {

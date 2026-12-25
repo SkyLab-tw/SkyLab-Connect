@@ -23,6 +23,10 @@ The About page shows the exact dependency versions for each build. The dependenc
 
 The unmodified, Authenticode-signed WireGuard for Windows MSI and its own notices live under [vendor/wireguard/](vendor/wireguard/). The upstream project is [WireGuard for Windows](https://git.zx2c4.com/wireguard-windows/), licensed under MIT. Its notices are copied into the app resources with the installer.
 
+## Bundled Linux runtime
+
+The Linux packages ship the unmodified official [Node.js](https://github.com/nodejs/node) executable (MIT). Its license, including the components it contains, is installed as `/usr/share/doc/skylab-connect/LICENSE.node`. Electron is not included; WireGuard comes from the Linux kernel and the distribution's `wireguard-tools` package. The packages are built with [nfpm](https://github.com/goreleaser/nfpm) (MIT), which is not shipped.
+
 ## Shared UI sources and build tooling
 
 `src/shared/web/` contains the SCSS and octopus JavaScript sources copied from the SkyLab project at original commit `7ce6d7e27deb2367b97f1f6698360b285c8517c9`. These are local, versioned client inputs; a build does not read another checkout. SkyLab's original template notices are retained in NOTICE.

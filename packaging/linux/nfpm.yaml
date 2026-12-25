@@ -1,0 +1,70 @@
+# 由 scripts/build-linux.mjs 在整理好檔案的目錄裡執行；VERSION 與 ARCH 由它帶入
+name: skylab-connect
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+version_schema: semver
+release: "1"
+section: net
+priority: optional
+maintainer: SkyLab <https://github.com/SkyLab-tw/SkyLab-Connect>
+description: |-
+  Secure WireGuard access to SkyLab virtual machines
+  Background service, command line tool and local web interface for SkyLab.
+homepage: https://github.com/SkyLab-tw/SkyLab-Connect
+license: AGPL-3.0-only
+umask: 0o022
+
+contents:
+  # 目錄要登記為套件所有，移除 rpm 時才會一併刪除；/usr/lib 底下的由 postremove.sh 清掉
+  - dst: /usr/share/doc/skylab-connect
+    type: dir
+  # 執行檔要放 libexec：SELinux 把 /usr/lib 底下的檔案當函式庫，服務不能正常執行
+  - dst: /usr/libexec/skylab-connect
+    type: dir
+  - src: node
+    dst: /usr/libexec/skylab-connect/node
+    file_info: { mode: 0755 }
+  - src: skylabd.js
+    dst: /usr/lib/skylab-connect/skylabd.js
+    file_info: { mode: 0644 }
+  - src: skylab.js
+    dst: /usr/lib/skylab-connect/skylab.js
+    file_info: { mode: 0644 }
+  - src: web/**
+    dst: /usr/lib/skylab-connect/web
+    file_info: { mode: 0644 }
+  - src: skylab.sh
+    dst: /usr/bin/skylab
+    file_info: { mode: 0755 }
+  - src: skylab-connect.service
+    dst: /usr/lib/systemd/system/skylab-connect.service
+    file_info: { mode: 0644 }
+  - src: doc/**
+    dst: /usr/share/doc/skylab-connect
+    file_info: { mode: 0644 }
+
+scripts:
+  preinstall: preinstall.sh
+  postinstall: postinstall.sh
+  preremove: preremove.sh
+  postremove: postremove.sh
+
+overrides:
+  deb:
+    depends:
+      - libc6 (>= 2.28)
+      - libstdc++6
+      - iproute2
+      - wireguard-tools
+      - openssh-client
+      - passwd
+  rpm:
+    # Fedora 與 openSUSE 的套件名不同時，改寫成兩邊都有的函式庫或檔案
+    depends:
+      - glibc >= 2.28
+      - libstdc++.so.6()(64bit)
+      - iproute
+      - wireguard-tools
+      - openssh-clients
+      - /usr/sbin/useradd

@@ -14,6 +14,7 @@ import BeanFactory from "../core/BeanFactory";
 import { BusinessError, ResponseCode, bizCodeOf } from "../core/BusinessError";
 import GlobalConstant from "../core/GlobalConstant";
 import Logger from "../core/Logger";
+import LinuxWireGuard from "../utils/LinuxWireGuard";
 import { localize } from "../utils/LocaleUtils";
 import PathUtils from "../utils/PathUtils";
 import ResponseUtils from "../utils/ResponseUtils";
@@ -135,10 +136,13 @@ class WireGuardTunnelService {
   private _startPromise: Promise<void> | null = null;
   private _operationTail: Promise<void> = Promise.resolve();
   private _operationRevision = 0;
-  private _leaseRefreshError: string | null = null;
+  private _leaseRefreshError: TunnelProblem | null = null;
   private _activeConfigFingerprint: string | null = null;
   private _activeIdentity: DecryptedIdentity | null = null;
   private _activeIdentityScope: string | null = null;
+  private readonly _linux = new LinuxWireGuard((command, args, input) =>
+    this._execFile(command, args, input)
+  );
 
   constructor() {
     this._SkyLabService = BeanFactory.getBean("SkyLabService");
@@ -284,6 +288,10 @@ class WireGuardTunnelService {
   private async _ensureWireGuardInstalled(): Promise<void> {
     if (process.platform === "darwin") {
       await this._ensureMacHelperInstalled();
+      return;
+    }
+    if (process.platform === "linux") {
+      await this._linux.ensureInstalled();
       return;
     }
     try {
@@ -531,15 +539,33 @@ class WireGuardTunnelService {
       }
       throw new Error(`Unsupported macOS WireGuard action: ${args[0] || ""}`);
     }
+    if (process.platform === "linux") {
+      if (args[0] === "/uninstalltunnelservice") return this._linux.down();
+      throw new Error(`Unsupported Linux WireGuard action: ${args[0] || ""}`);
+    }
     return this._runElevatedProcess(this._wireGuardExecutable(), args);
   }
 
-  private _execFile(command: string, args: string[]): Promise<string> {
+  private _execFile(
+    command: string,
+    args: string[],
+    input?: string
+  ): Promise<string> {
     return new Promise((resolve, reject) => {
-      execFile(command, args, { windowsHide: true }, (error, stdout) => {
-        if (error) reject(error);
-        else resolve(stdout);
-      });
+      const child = execFile(
+        command,
+        args,
+        { windowsHide: true },
+        (error, stdout) => {
+          if (error) reject(error);
+          else resolve(stdout);
+        }
+      );
+      if (input !== undefined) {
+        // 程式提早結束時寫入會收到 EPIPE，結果由上面的結束碼決定
+        child.stdin?.on("error", () => undefined);
+        child.stdin?.end(input);
+      }
     });
   }
 
@@ -561,6 +587,9 @@ class WireGuardTunnelService {
       } catch {
         return "missing";
       }
+    }
+    if (process.platform === "linux") {
+      return this._linux.isUp() ? "running" : "missing";
     }
     if (process.platform !== "win32") return "missing";
     try {
@@ -635,7 +664,9 @@ class WireGuardTunnelService {
               PathUtils.getInstalledMacWireGuardHelperPath(),
               "handshake"
             ])
-          : await this._readWindowsHandshake();
+          : process.platform === "linux"
+            ? await this._linux.latestHandshake()
+            : await this._readWindowsHandshake();
       if (output === null) return { at: null, unavailable: true };
       const values = output
         .trim()
@@ -810,11 +841,16 @@ class WireGuardTunnelService {
     try {
       const connections = this._normalizeConnections(config);
       await this._removeLocalTunnelService();
-      fs.writeFileSync(configPath, this._buildConfig(identity, config), {
-        encoding: "utf-8",
-        mode: 0o600
-      });
-      await this._runElevatedWireGuard(["/installtunnelservice", configPath]);
+      const tunnelConfig = this._buildConfig(identity, config);
+      if (process.platform === "linux") {
+        await this._linux.up(tunnelConfig);
+      } else {
+        fs.writeFileSync(configPath, tunnelConfig, {
+          encoding: "utf-8",
+          mode: 0o600
+        });
+        await this._runElevatedWireGuard(["/installtunnelservice", configPath]);
+      }
       if (!(await this._waitUntilRunning())) {
         throw new Error("WireGuard tunnel service is not running");
       }
@@ -864,7 +900,7 @@ class WireGuardTunnelService {
       try {
         await this._refreshTunnelLease();
       } catch (error) {
-        this._leaseRefreshError = (error as Error).message;
+        this._leaseRefreshError = problemOf(error, ResponseCode.BACKEND_ERROR);
         throw error;
       }
     }).finally(() => {
@@ -1063,10 +1099,15 @@ class WireGuardTunnelService {
       lastStartTime: this._lastStartTime,
       connectionError: this._connectionError?.message ?? null,
       connectionErrorCode: this._connectionError?.code ?? null,
-      leaseRefreshError: this._leaseRefreshError,
+      leaseRefreshError: this._leaseRefreshError?.message ?? null,
+      leaseRefreshErrorCode: this._leaseRefreshError?.code ?? null,
       tunnels: this._connections,
       mode: "wireguard",
-      interfaceName: running ? TUNNEL_NAME : null,
+      interfaceName: running
+        ? process.platform === "linux"
+          ? LinuxWireGuard.INTERFACE
+          : TUNNEL_NAME
+        : null,
       latestHandshakeAt: this._latestHandshakeAt
     };
   }

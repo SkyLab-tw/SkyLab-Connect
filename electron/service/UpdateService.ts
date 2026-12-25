@@ -10,7 +10,9 @@ const RELEASES_API =
 const SETUP_ASSET_NAME =
   process.platform === "darwin"
     ? "SkyLab-Connect-mac-universal.dmg"
-    : "SkyLab-Connect-Setup.exe";
+    : process.platform === "linux"
+      ? `SkyLab-Connect-linux-${process.arch === "arm64" ? "arm64" : "amd64"}.deb`
+      : "SkyLab-Connect-Setup.exe";
 const MAX_INSTALLER_SIZE = 512 * 1024 * 1024;
 const DOWNLOAD_HOSTS = new Set([
   "github.com",

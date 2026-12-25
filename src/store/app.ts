@@ -10,6 +10,8 @@ interface AppState {
   loggedIn: boolean;
   loginInProgress: boolean;
   loginErrorCode: string;
+  /** 等待登入時的登入頁網址；桌面版會直接開瀏覽器，固定是空字串 */
+  loginUrl: string;
   connectionStarting: boolean;
   language: string;
   autoStart: boolean;
@@ -91,6 +93,7 @@ export const useAppStore = defineStore("app", {
     loggedIn: false,
     loginInProgress: false,
     loginErrorCode: "",
+    loginUrl: "",
     connectionStarting: false,
     language: "zh-TW",
     autoStart: false,
@@ -139,7 +142,9 @@ export const useAppStore = defineStore("app", {
       registeredStores.add(this);
       on(
         ipcRouters.AUTH.startLogin,
-        () => {},
+        data => {
+          this.loginUrl = data?.loginUrl ?? "";
+        },
         code => {
           if (!this.loginInProgress) return;
           this.loginInProgress = false;
@@ -195,6 +200,7 @@ export const useAppStore = defineStore("app", {
       on(ipcRouters.AUTH.getAuthState, data => {
         this.loggedIn = !!data.loggedIn;
         this.loginInProgress = !!data.loginInProgress;
+        this.loginUrl = data.loginUrl ?? "";
       });
       on(
         ipcRouters.AUTH.logout,
@@ -382,6 +388,7 @@ export const useAppStore = defineStore("app", {
         connectionErrorCode: null
       };
       this.loginInProgress = true;
+      this.loginUrl = "";
       send(ipcRouters.AUTH.startLogin);
     },
     cancelLogin() {
