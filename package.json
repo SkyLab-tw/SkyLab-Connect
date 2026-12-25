@@ -35,6 +35,7 @@
     "build:electron:win:unsigned": "npm run prepare:wireguard:win && npm run build && electron-builder --win -p never --config.forceCodeSigning=false --config.win.signExecutable=false",
     "build:electron:mac": "npm run prepare:wireguard:mac && npm run build && electron-builder --mac --universal -p never",
     "build:electron:mac:unsigned": "npm run prepare:wireguard:mac && npm run build && electron-builder --mac --universal -p never --config.forceCodeSigning=false --config.mac.identity=- --config.mac.hardenedRuntime=false",
+    "build:linux": "npm run build && node scripts/build-linux.mjs",
     "preview": "vite preview",
     "lint": "eslint src/ electron/ linux/ --ext .ts,.tsx,.vue",
     "lint:fix": "eslint src/ electron/ linux/ --ext .ts,.tsx,.vue --fix",

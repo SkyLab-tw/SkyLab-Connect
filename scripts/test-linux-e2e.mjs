@@ -12,6 +12,7 @@ import path from "node:path";
 import { after, before, test } from "node:test";
 import { promisify } from "node:util";
 import { startMockBackend } from "./fixtures/mock-backend.mjs";
+import { startMockGateway } from "./fixtures/mock-gateway.mjs";
 
 const ISOLATED = "SKYLAB_E2E_ISOLATED";
 if (!process.env[ISOLATED]) {
@@ -33,7 +34,6 @@ if (!process.env[ISOLATED]) {
 
 const run = promisify(execFile);
 const ip = (...args) => execFileSync("ip", args, { encoding: "utf-8" });
-const inGateway = (...args) => ["netns", "exec", "gateway", ...args];
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "skylab-e2e-"));
 const bundle = process.env.SKYLAB_BUNDLE_DIR || path.join(work, "bundle");
 const environment = {
@@ -48,7 +48,7 @@ const environment = {
   SKYLAB_WEB_PORT: "3345",
   PATH: `${path.join(work, "bin")}:${process.env.PATH}`
 };
-let backend, daemon, machine;
+let backend, daemon, gateway;
 
 const until = async (check, description, timeout = 25_000) => {
   const deadline = Date.now() + timeout;
@@ -123,103 +123,17 @@ before(async () => {
     { mode: 0o755 }
   );
 
-  // 主機 192.0.2.1 ── veth ── 192.0.2.2 Gateway（wg0 10.250.0.1）── VM 10.10.0.5
   execFileSync("mount", ["-t", "tmpfs", "tmpfs", "/run"]);
   ip("link", "set", "lo", "up");
-  ip("netns", "add", "gateway");
-  ip(
-    "link",
-    "add",
-    "host0",
-    "type",
-    "veth",
-    "peer",
-    "name",
-    "gw0",
-    "netns",
-    "gateway"
-  );
-  ip("address", "add", "192.0.2.1/24", "dev", "host0");
-  ip("link", "set", "host0", "up");
-  const gateway = (...args) => ip("-n", "gateway", ...args);
-  gateway("link", "set", "lo", "up");
-  gateway("address", "add", "192.0.2.2/24", "dev", "gw0");
-  gateway("link", "set", "gw0", "up");
-  gateway("link", "add", "wg0", "type", "wireguard");
-  const keyFile = path.join(work, "gateway.key");
-  fs.writeFileSync(keyFile, execFileSync("wg", ["genkey"]), { mode: 0o600 });
-  ip(
-    ...inGateway(
-      "wg",
-      "set",
-      "wg0",
-      "private-key",
-      keyFile,
-      "listen-port",
-      "51820"
-    )
-  );
-  gateway("address", "add", "10.250.0.1/16", "dev", "wg0");
-  gateway("address", "add", "10.10.0.5/32", "dev", "lo");
-  gateway("link", "set", "wg0", "up");
-  const gatewayKey = ip(...inGateway("wg", "show", "wg0", "public-key")).trim();
-  machine = spawn(
-    "ip",
-    inGateway(
-      process.execPath,
-      "-e",
-      `
-    for (const port of [22, 3389])
-      require("net").createServer(s => s.end("hello from vm")).listen(port, "10.10.0.5");
-  `
-    ),
-    { stdio: "inherit" }
-  );
-
-  let peer = null;
-  backend = await startMockBackend({
-    lease: {
-      mode: "wireguard",
-      interface_name: "SkyLab",
-      interface_address: "10.250.0.2/32",
-      gateway_public_key: gatewayKey,
-      endpoint: "192.0.2.2:51820",
-      allowed_ips: ["10.10.0.0/16"],
-      persistent_keepalive: 25,
-      expires_in: 28800,
-      connections: ["ssh", "rdp"].map(service => ({
-        vmid: 101,
-        name: "linux-lab",
-        service,
-        host: "10.10.0.5",
-        port: service === "ssh" ? 22 : 3389
-      }))
-    },
-    onPeer: publicKey => {
-      if (peer) ip(...inGateway("wg", "set", "wg0", "peer", peer, "remove"));
-      peer = publicKey;
-      if (peer) {
-        ip(
-          ...inGateway(
-            "wg",
-            "set",
-            "wg0",
-            "peer",
-            peer,
-            "allowed-ips",
-            "10.250.0.2/32"
-          )
-        );
-      }
-    }
-  });
+  gateway = startMockGateway(work);
+  backend = await startMockBackend(gateway);
   await startDaemon();
 });
 after(async () => {
   if (daemon?.exitCode === null && daemon.signalCode === null) {
     await stopDaemon("SIGKILL");
   }
-  machine?.kill();
+  gateway?.close();
   backend?.close();
   fs.rmSync(work, { recursive: true, force: true });
 });

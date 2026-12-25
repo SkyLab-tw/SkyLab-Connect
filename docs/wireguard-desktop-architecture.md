@@ -69,7 +69,17 @@ WireGuard is a shared system networking component, so uninstalling SkyLab Connec
 
 The macOS build does not depend on the official WireGuard app; it ships universal `wireguard-go` and `wg` binaries. On the first connection the app runs the bundled `skylab-wg-helper.sh install` with administrator authorization, which copies the helper and both binaries into the root-owned `/Library/Application Support/SkyLabConnect/wireguard/` and writes `/etc/sudoers.d/skylab-connect`. That rule only lets the helper's `check`, `status`, `handshake`, `down` and `up` subcommands run through passwordless `sudo -n`; `install` refuses to run through sudo, so a standard user cannot replace files that root executes. When the helper changes (compared by SHA-256), the app asks for authorization again. The tunnel uses a utun interface and only routes the AllowedIPs networks, never the default route.
 
-The Client never sends its private key to the Backend, and it deletes the temporary plaintext configuration file immediately after generating the tunnel configuration.
+The Linux build does not use Electron. A background service, `skylabd`, reuses the desktop sign-in, lease renewal and tunnel code (`electron/`). systemd runs it as the dedicated `skylab-connect` account with only `CAP_NET_ADMIN`; it creates the `skylab0` interface with the WireGuard support built into the kernel and only routes the AllowedIPs networks. Credentials and the private key are stored in `/var/lib/skylab-connect`, encrypted with AES-256-GCM. Headless hosts have no system keyring, so the encryption key lives in the same directory and the protection comes from its permissions: only the service account and root can read it.
+
+```text
+skylab command ── Unix socket (skylab-connect group) ──┐
+                                                       ├── skylabd ── WireGuard ── Gateway
+Browser ── 127.0.0.1:3345 (one-time sign-in link) ─────┘
+```
+
+The web interface is the desktop interface itself: `linux/web/bridge.ts` replaces IPC with HTTP and Server-Sent Events, so the command line and every browser tab see the same state. It only listens on loopback and checks the Host, Origin and sign-in cookie; opening it remotely requires SSH forwarding. The service checks the tunnel every 5 seconds and rebuilds it when the interface disappears, the lease becomes invalid, or the Gateway has not responded for a long time. Before connecting, it refuses to start if the VM network overlaps the host's existing addresses, routes or open connections, so an administrator's SSH session is never cut off.
+
+The Client never sends its private key to the Backend, and it deletes the temporary plaintext configuration file immediately after generating the tunnel configuration (on Linux the configuration goes to `wg` through stdin and is never written to a file).
 
 ## Verification
 

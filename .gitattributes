@@ -6,3 +6,4 @@
 *.sh text eol=lf
 vendor/wireguard-mac/wg binary
 vendor/wireguard-mac/wireguard-go* binary
+packaging/linux/* text eol=lf

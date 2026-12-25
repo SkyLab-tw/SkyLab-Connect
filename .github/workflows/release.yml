@@ -1,9 +1,10 @@
 name: Release
 
 # 推送版本 tag（例如 v0.2.0-beta.19）時重跑全部檢查，建置未簽章的安裝版、免安裝版
-# 與 macOS universal DMG，連同原始碼 ZIP 和 SHA256SUMS.txt 直接發佈成最新版。
+# macOS universal DMG 與 Linux 套件，連同原始碼 ZIP 和 SHA256SUMS.txt 直接發佈成最新版。
 # 檔名要跟舊版一致：更新器在 Windows 只認 SkyLab-Connect-Setup.exe、在 macOS 只認
-# SkyLab-Connect-mac-universal.dmg，平台的下載連結也指向它們。
+# SkyLab-Connect-mac-universal.dmg，平台的下載連結也指向它們；Linux 的 install.sh 只認
+# SkyLab-Connect-linux-<arch>.<deb|rpm> 與 SHA256SUMS.txt。
 on:
   push:
     tags: ["v*"]
@@ -45,9 +46,45 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
+  linux:
+    name: Linux build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Service regression tests
+        run: npm test
+
+      - name: Build deb and rpm packages
+        run: npm run build:linux
+
+      - name: Install, connect, upgrade and remove the package
+        run: >
+          sudo SKYLAB_DISPOSABLE_MACHINE=1 "$(command -v node)" scripts/test-linux-package.mjs
+          "release/$(node -p "require('./package.json').version")"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: |
+            release/*/SkyLab-Connect-linux-*
+            release/*/install.sh
+          if-no-files-found: error
+          retention-days: 1
+
   release:
     name: Windows release
-    needs: macos
+    needs: [macos, linux]
     runs-on: windows-latest
     timeout-minutes: 45
     permissions:
@@ -116,6 +153,11 @@ jobs:
           name: macos-dmg
           path: release/macos
 
+      - uses: actions/download-artifact@v4
+        with:
+          name: linux-packages
+          path: release/linux
+
       - name: Package source, checksums and release notes
         run: |
           assets=release/publish
@@ -123,10 +165,11 @@ jobs:
           mkdir -p "$assets"
           cp "release/$VERSION/SkyLab-Connect-Setup.exe" "release/$VERSION/SkyLab-Connect-Portable.exe" "$assets/"
           cp "release/macos/$VERSION/SkyLab-Connect-mac-universal.dmg" "$assets/"
-          printf 'Version: %s\nSource commit: %s\nBuild: npm ci; npm run build:electron:win:unsigned; npm run build:electron:mac:unsigned\n' \
+          cp "release/linux/$VERSION/"* "$assets/"
+          printf 'Version: %s\nSource commit: %s\nBuild: npm ci; npm run build:electron:win:unsigned; npm run build:electron:mac:unsigned; npm run build:linux\n' \
             "$TAG" "$GITHUB_SHA" > release/BUILD_INFO.txt
           git archive --format=zip --add-file=release/BUILD_INFO.txt -o "$assets/$source_zip" "$GITHUB_SHA"
-          (cd "$assets" && sha256sum -b SkyLab-Connect-Setup.exe SkyLab-Connect-Portable.exe SkyLab-Connect-mac-universal.dmg "$source_zip" > SHA256SUMS.txt)
+          (cd "$assets" && sha256sum -b SkyLab-Connect-Setup.exe SkyLab-Connect-Portable.exe SkyLab-Connect-mac-universal.dmg SkyLab-Connect-linux-* install.sh "$source_zip" > SHA256SUMS.txt)
           {
             sed "s/{source_commit}/$GITHUB_SHA/g" "$NOTES"
             printf '\n\nSHA-256\n'
@@ -143,5 +186,10 @@ jobs:
             release/publish/SkyLab-Connect-Setup.exe \
             release/publish/SkyLab-Connect-Portable.exe \
             release/publish/SkyLab-Connect-mac-universal.dmg \
+            release/publish/SkyLab-Connect-linux-amd64.deb \
+            release/publish/SkyLab-Connect-linux-amd64.rpm \
+            release/publish/SkyLab-Connect-linux-arm64.deb \
+            release/publish/SkyLab-Connect-linux-arm64.rpm \
+            release/publish/install.sh \
             "release/publish/SkyLab-Connect-Source-$TAG.zip" \
             release/publish/SHA256SUMS.txt
